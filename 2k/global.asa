@@ -1,0 +1,48 @@
+<SCRIPT LANGUAGE=VBScript RUNAT=Server>
+'*********************************************************************
+' global.asa - Arquivo de configuração global para aplicações ASP
+'*********************************************************************
+
+' Evento disparado quando a aplicação é iniciada
+Sub Application_OnStart
+    ' Inicializa as variáveis de aplicação
+    Application("TotalVisitas") = 0
+    Application("VisitasHoje") = 0
+    Application("VisitantesOnline") = 0
+    Application("UltimaDataContagem") = Date()
+    
+    ' Registra mensagem no log de eventos
+    Application("AppStartTime") = Now()
+End Sub
+
+' Evento disparado quando a aplicação é encerrada
+Sub Application_OnEnd
+    ' Limpa as variáveis de aplicação
+    Application.Contents.RemoveAll()
+End Sub
+
+' Evento disparado quando uma nova sessão é iniciada
+Sub Session_OnStart
+    ' Incrementa o contador de visitantes
+    Application.Lock
+    Application("TotalVisitas") = Application("TotalVisitas") + 1
+    Application("VisitasHoje") = Application("VisitasHoje") + 1
+    Application("VisitantesOnline") = Application("VisitantesOnline") + 1
+    Application.Unlock
+    
+    ' Inicializa variáveis de sessão
+    Session("LastPageVisited") = ""
+    Session("StartTime") = Now()
+End Sub
+
+' Evento disparado quando uma sessão é encerrada
+Sub Session_OnEnd
+    ' Decrementa o contador de visitantes online
+    Application.Lock
+    Application("VisitantesOnline") = Application("VisitantesOnline") - 1
+    If Application("VisitantesOnline") < 0 Then
+        Application("VisitantesOnline") = 0
+    End If
+    Application.Unlock
+End Sub
+</SCRIPT>
