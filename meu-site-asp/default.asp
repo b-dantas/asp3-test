@@ -100,24 +100,98 @@
         End If
         %>
 
-        <h2>Demonstração de Loop</h2>
+        <h2>Dados em uma Tabela de Banco de Dados</h2>
         <table>
             <tr>
-                <th>Número</th>
-                <th>Quadrado</th>
-                <th>Cubo</th>
+                <th>Id</th>
+                <th>Nome</th>                
             </tr>
             <%
-            Dim i
-            For i = 1 To 5
+            Dim conn, rs, sql, errorMessage, errorCode
+            
+            ' Inicializa a mensagem de erro como vazia
+            errorMessage = ""
+            errorCode = 0
+            
+            ' Ativa o tratamento de erros
+            On Error Resume Next
+            
+            ' Tenta criar os objetos de conexão
+            Set conn = Server.CreateObject("ADODB.Connection")
+            If Err.Number <> 0 Then
+                errorMessage = "Erro ao criar objeto de conexão: " & Err.Description
+                errorCode = Err.Number
+                Err.Clear
+            End If
+            
+            If errorMessage = "" Then
+                Set rs = Server.CreateObject("ADODB.Recordset")
+                If Err.Number <> 0 Then
+                    errorMessage = "Erro ao criar objeto de recordset: " & Err.Description
+                    errorCode = Err.Number
+                    Err.Clear
+                End If
+            End If
+            
+            ' Tenta abrir a conexão com o banco de dados
+            If errorMessage = "" Then                
+                conn.Open "Driver={Microsoft Access Driver (*.mdb)};DBQ=" & Server.MapPath("database.mdb") & ";"
+
+                If Err.Number <> 0 Then
+                    errorMessage = "Erro ao abrir conexão com o banco de dados: " & Err.Description
+                    errorCode = Err.Number
+                    Err.Clear
+                End If
+            End If
+            
+            ' Tenta executar a consulta SQL
+            If errorMessage = "" Then
+                sql = "SELECT ID, Nome FROM Contatos"
+                rs.Open sql, conn
+                If Err.Number <> 0 Then
+                    errorMessage = "Erro ao executar consulta SQL: " & Err.Description & " (SQL: " & sql & ")"
+                    errorCode = Err.Number
+                    Err.Clear
+                End If
+            End If
+            
+            ' Desativa o tratamento de erros para o restante do código
+            On Error Goto 0
+            
+            ' Se ocorreu algum erro, exibe a mensagem
+            If errorMessage <> "" Then
             %>
-            <tr>
-                <td><%= i %></td>
-                <td><%= i * i %></td>
-                <td><%= i * i * i %></td>
-            </tr>
+                <tr>
+                    <td colspan="2" style="color: red; background-color: #ffeeee; padding: 10px;">
+                        <strong>Erro no acesso ao banco de dados:</strong><br>
+                        <%= errorMessage %><br>
+                        <strong>Código do erro:</strong> <%= errorCode %>
+                    </td>
+                </tr>
             <%
-            Next
+            Else
+                ' Se não houve erro, exibe os dados normalmente
+                Do While Not rs.EOF
+            %>
+                <tr>
+                    <td><%= rs("ID") %></td>
+                    <td><%= rs("Nome") %></td>
+                </tr>
+            <%
+                    rs.MoveNext
+                Loop
+            End If
+            
+            ' Fecha os objetos se foram criados
+            If Not rs Is Nothing Then
+                If rs.State <> 0 Then rs.Close
+                Set rs = Nothing
+            End If
+            
+            If Not conn Is Nothing Then
+                If conn.State <> 0 Then conn.Close
+                Set conn = Nothing
+            End If
             %>
         </table>
 
